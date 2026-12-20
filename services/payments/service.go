@@ -99,12 +99,20 @@ func providerFailure(err error, resp *httpx.Response) error {
 
 func (s *Service) Authorize(ctx context.Context, key string, req AuthorizeRequest, hash string) (*opResult, error) {
 	return s.runOnce(ctx, req.OrderID, "authorize", key, hash, func(ctx context.Context) (int, []byte, error) {
+		started := time.Now()
 		resp, err := s.provider.Do(ctx, http.MethodPost, "/v1/authorizations", map[string]any{
 			"reference":      req.OrderID,
 			"amount_cents":   req.AmountCents,
 			"currency":       req.Currency,
 			"payment_method": req.PaymentMethod,
 		}, httpx.Idempotent(), httpx.WithHeader("Idempotency-Key", "auth:"+req.OrderID))
+		providerStatus := 0
+		if resp != nil {
+			providerStatus = resp.Status
+		}
+		s.log.InfoContext(ctx, "provider authorization call finished",
+			"order_id", req.OrderID, "provider_status", providerStatus,
+			"provider_latency_ms", time.Since(started).Milliseconds())
 		if err != nil || resp.Status >= 500 {
 			return 0, nil, providerFailure(err, resp)
 		}
