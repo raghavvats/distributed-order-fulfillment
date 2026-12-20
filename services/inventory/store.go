@@ -23,11 +23,13 @@ const (
 )
 
 type Product struct {
-	SKU        string `json:"sku"`
-	Name       string `json:"name"`
-	Category   string `json:"category"`
-	PriceCents int    `json:"price_cents"`
-	Available  int    `json:"available"`
+	SKU          string `json:"sku"`
+	Name         string `json:"name"`
+	Category     string `json:"category"`
+	PriceCents   int    `json:"price_cents"`
+	Available    int    `json:"available"`
+	UnitsSold7d  int    `json:"units_sold_7d"`
+	UnitsSold30d int    `json:"units_sold_30d"`
 }
 
 type ItemRequest struct {
@@ -96,7 +98,35 @@ func (s *Store) ListProducts(ctx context.Context, category string, limit, offset
 		}
 		products = append(products, p)
 	}
-	return products, errtrace.Wrap(rows.Err())
+	if err := rows.Err(); err != nil {
+		return nil, errtrace.Wrap(err)
+	}
+	for i := range products {
+		week, err := s.unitsSoldSince(ctx, products[i].SKU, 7*24*time.Hour)
+		if err != nil {
+			return nil, err
+		}
+		month, err := s.unitsSoldSince(ctx, products[i].SKU, 30*24*time.Hour)
+		if err != nil {
+			return nil, err
+		}
+		products[i].UnitsSold7d, products[i].UnitsSold30d = week, month
+	}
+	return products, nil
+}
+
+// unitsSoldSince sums committed (shipped) units of a product over a window.
+func (s *Store) unitsSoldSince(ctx context.Context, sku string, window time.Duration) (int, error) {
+	var sold int
+	err := s.pool.QueryRow(ctx, `
+		SELECT COALESCE(SUM(ri.quantity), 0)
+		FROM reservation_items ri
+		JOIN reservations r ON r.id = ri.reservation_id
+		JOIN products p ON p.id = ri.product_id
+		WHERE p.sku = $1
+		  AND r.status = 'COMMITTED'
+		  AND r.created_at > now() - $2 * interval '1 second'`, sku, window.Seconds()).Scan(&sold)
+	return sold, errtrace.Wrap(err)
 }
 
 func (s *Store) GetProduct(ctx context.Context, sku string) (*Product, error) {
