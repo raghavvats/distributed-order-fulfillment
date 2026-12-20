@@ -236,8 +236,11 @@ func (a *API) listOrders(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	limit, err := strconv.Atoi(r.URL.Query().Get("limit"))
-	if err != nil || limit < 1 || limit > 50 {
+	switch {
+	case err != nil || limit < 1:
 		limit = 20
+	case limit > 25:
+		limit = 25
 	}
 	orders, err := a.store.ListOrders(r.Context(), customerID, limit)
 	if err != nil {
