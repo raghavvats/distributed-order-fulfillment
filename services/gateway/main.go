@@ -51,6 +51,10 @@ func main() {
 
 func (g *Gateway) authenticated(next httpserver.HandlerFunc) httpserver.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) error {
+		// Order data is per-customer and must never be stored by shared caches.
+		w.Header().Set("Cache-Control", "private, no-store")
+		w.Header().Set("X-Content-Type-Options", "nosniff")
+		w.Header().Set("Referrer-Policy", "no-referrer")
 		if !userPattern.MatchString(r.Header.Get(reqctx.HeaderUserID)) {
 			return httpserver.NewError(http.StatusUnauthorized, "unauthenticated", "a valid X-User-ID header is required")
 		}
