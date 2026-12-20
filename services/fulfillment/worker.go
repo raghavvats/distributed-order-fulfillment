@@ -97,6 +97,8 @@ func (w *Worker) NotifyOrders(ctx context.Context) error {
 
 func selectCarrier(method, country string) string {
 	switch {
+	case country == "CA" && method == "standard":
+		return "CanadaPost"
 	case country != "US" && country != "CA":
 		return "DHL"
 	case method == "overnight":
