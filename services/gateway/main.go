@@ -76,6 +76,7 @@ func (g *Gateway) forward(w http.ResponseWriter, r *http.Request, c *httpx.Clien
 	}
 	resp, err := c.Do(r.Context(), r.Method, path, body, opts...)
 	if err != nil {
+		w.Header().Set("Retry-After", "2")
 		var he *httpx.Error
 		if errors.As(err, &he) && he.Timeout {
 			return httpserver.NewError(http.StatusGatewayTimeout, "upstream_timeout", c.Peer()+" did not respond in time")
