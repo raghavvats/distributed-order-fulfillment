@@ -135,6 +135,7 @@ calls and to 502/503/504/429 or transport errors, with jittered backoff):
 | payment-provider | `PROVIDER_BASE_LATENCY`, `PROVIDER_LATENCY_JITTER` | `40ms`, `80ms` |
 | traffic | `TRAFFIC_RPS`, `TRAFFIC_USERS`, `TRAFFIC_SEED` | `10`, `50`, random |
 | alertmanager | `ALERT_WEBHOOK_URL` | `http://host.docker.internal:8000/api/alerts/alertmanager` |
+| jaeger | `JAEGER_MAX_TRACES` | `20000` (in-memory storage cap) |
 
 ## Deployments
 
@@ -169,7 +170,8 @@ make sim-down                       # back to the plain stack
 
 A scenario (`sim/scenarios/<name>.json`) is a timeline of steps: `deploy`
 (a commit to a service, with `deployed_by`), `toxic` (Toxiproxy), `cpu_limit`
-/ `cpu_restore` (`docker update --cpus`), and `clear_toxics`. After the
+(`docker update --cpus`), `cpu_hog` (busy processes inside a container that
+compete for its CPU quota), `cpu_restore`, and `clear_toxics`. After the
 timeline the runner holds the incident (`hold_seconds`, default 360s, enough
 for alerts with `for: 1m` to fire), then restores the baseline. Each run is
 recorded under `sim/runs/`.

@@ -5,6 +5,8 @@ name: dof
 
 x-service-defaults: &service-defaults
   restart: unless-stopped
+  # Reap healthcheck child processes; the Go binaries run as PID 1.
+  init: true
   labels:
     dof.logs: "true"
   environment: &service-env
@@ -172,6 +174,9 @@ services:
     restart: unless-stopped
     environment:
       COLLECTOR_OTLP_ENABLED: "true"
+      # In-memory storage; bound it so a long-running stack doesn't exhaust RAM.
+      MEMORY_MAX_TRACES: ${JAEGER_MAX_TRACES:-20000}
+    mem_limit: 1g
     ports:
       - "${JAEGER_UI_PORT:-16686}:16686"
       - "${OTLP_HTTP_PORT:-4318}:4318"

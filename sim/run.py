@@ -13,7 +13,8 @@ offset in seconds:
     toxic         add a Toxiproxy toxic (needs `make sim-up`)
     clear_toxics  remove every toxic
     cpu_limit     cap a service container's CPU (docker update --cpus)
-    cpu_restore   lift the CPU cap
+    cpu_hog       start busy processes inside a service container (noisy neighbour)
+    cpu_restore   stop busy processes and lift the CPU cap
 
 After the timeline, the runner holds the incident for `hold_seconds` and then
 restores the baseline (clears toxics and CPU caps, redeploys main to every
@@ -99,8 +100,25 @@ def step_cpu_limit(step: dict, ctx: dict) -> dict:
     return {"container": name, "cpus": step["cpus"]}
 
 
+HOG_COMMAND = "yes"
+
+
+def step_cpu_hog(step: dict, ctx: dict) -> dict:
+    """Start busy processes inside the container so they compete with the service for its CPU quota."""
+    name = container_name(step["service"])
+    workers = int(step.get("workers", 2))
+    for _ in range(workers):
+        run(["docker", "exec", "-d", name, "sh", "-c", f"exec {HOG_COMMAND} > /dev/null"])
+    ctx["cpu_limited"].add(step["service"])
+    return {"container": name, "workers": workers}
+
+
 def cpu_restore(service: str) -> None:
-    run(["docker", "update", "--cpus", "0", container_name(service)], check=False)
+    name = container_name(service)
+    run(["docker", "exec", name, "pkill", "-x", HOG_COMMAND], check=False)
+    # `--cpus 0` is ignored by `docker update`; the host CPU count is equivalent to no cap.
+    ncpu = run(["docker", "info", "--format", "{{.NCPU}}"], check=False) or "1"
+    run(["docker", "update", "--cpus", ncpu, name], check=False)
 
 
 def step_cpu_restore(step: dict, ctx: dict) -> dict:
@@ -114,6 +132,7 @@ HANDLERS = {
     "toxic": step_toxic,
     "clear_toxics": step_clear_toxics,
     "cpu_limit": step_cpu_limit,
+    "cpu_hog": step_cpu_hog,
     "cpu_restore": step_cpu_restore,
 }
 

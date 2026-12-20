@@ -1,12 +1,13 @@
 {
   "category": "infrastructure",
-  "summary": "The inventory container is starved of CPU (noisy neighbour); catalog and reservation latency spikes",
+  "summary": "A runaway process inside the inventory container competes for its CPU quota; catalog and reservation latency spikes",
   "requires_overlay": false,
   "hold_seconds": 360,
   "restored_by": "release-bot",
   "steps": [
     {"at": 0, "action": "deploy", "service": "payments", "ref": "cb936622452916ca6f126b7316896b2ec9bcb9fd", "deployed_by": "liam.nguyen"},
-    {"at": 60, "action": "cpu_limit", "service": "inventory", "cpus": 0.05},
+    {"at": 60, "action": "cpu_limit", "service": "inventory", "cpus": 0.1},
+    {"at": 60, "action": "cpu_hog", "service": "inventory", "workers": 2},
     {"at": 90, "action": "deploy", "service": "orders", "ref": "1789f9eb05db9e90a0a31f25adde5725afbd875a", "deployed_by": "sara.lindqvist"}
   ]
 }
