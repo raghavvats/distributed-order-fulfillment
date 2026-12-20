@@ -135,7 +135,8 @@ func (s *Service) Authorize(ctx context.Context, key string, req AuthorizeReques
 			return s.resolveAuthorizeConflict(ctx, req.OrderID, auth)
 		}
 		if p.Status == StatusDeclined {
-			s.log.InfoContext(ctx, "payment declined", "order_id", req.OrderID, "decline_code", auth.DeclineCode)
+			s.log.InfoContext(ctx, "payment declined", "order_id", req.OrderID, "decline_code", auth.DeclineCode,
+				"customer_id", req.CustomerID, "amount_cents", req.AmountCents, "currency", req.Currency)
 			return http.StatusPaymentRequired, httpserver.ErrorBody(
 				httpserver.NewError(http.StatusPaymentRequired, "payment_declined", "payment was declined: "+auth.DeclineCode).WithDetails(p)), nil
 		}
