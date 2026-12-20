@@ -68,7 +68,7 @@ scenario: ## Replay an incident scenario: make scenario NAME=<scenario>
 deploy: ## Deploy a commit to a service: make deploy SERVICE=orders SHA=<sha> [BY=name]
 	$(PY) sim/deploy.py $(SERVICE) $(SHA) --by "$(or $(BY),$(USER))"
 
-restore: ## Redeploy main to every service and clear all injected conditions
+restore: ## Redeploy main to every service and clear all simulated conditions
 	$(PY) sim/run.py --restore
 
 lint-history: ## Check commit messages and source comments for giveaway wording

@@ -135,7 +135,7 @@ calls and to 502/503/504/429 or transport errors, with jittered backoff):
 | payment-provider | `PROVIDER_BASE_LATENCY`, `PROVIDER_LATENCY_JITTER` | `40ms`, `80ms` |
 | traffic | `TRAFFIC_RPS`, `TRAFFIC_USERS`, `TRAFFIC_SEED` | `10`, `50`, random |
 | alertmanager | `ALERT_WEBHOOK_URL` | `http://host.docker.internal:8000/api/alerts/alertmanager` |
-| jaeger | `JAEGER_MAX_TRACES` | `20000` (in-memory storage cap) |
+| jaeger | `JAEGER_MAX_TRACES` | `2000` (in-memory storage cap; roughly the last few minutes) |
 
 ## Deployments
 
@@ -189,7 +189,7 @@ Each scenario also deploys one or two ordinary, unrelated commits to other
 services around the same time. Scenario commits live on the
 `release/2026.12-a` .. `release/2026.12-f` branches and are referenced by
 full SHA. The answer key, mapping each scenario to the commit responsible (or
-`null` when no code change is at fault), is in
+`null` when no code change is responsible), is in
 [evaluation/ground_truth.json](evaluation/ground_truth.json), outside the
 service code. `make lint-history` checks every commit message and source
 comment against `evaluation/banned_terms.json`.

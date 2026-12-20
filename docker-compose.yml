@@ -175,7 +175,8 @@ services:
     environment:
       COLLECTOR_OTLP_ENABLED: "true"
       # In-memory storage; bound it so a long-running stack doesn't exhaust RAM.
-      MEMORY_MAX_TRACES: ${JAEGER_MAX_TRACES:-20000}
+      MEMORY_MAX_TRACES: ${JAEGER_MAX_TRACES:-2000}
+      GOMEMLIMIT: 700MiB
     mem_limit: 1g
     ports:
       - "${JAEGER_UI_PORT:-16686}:16686"
