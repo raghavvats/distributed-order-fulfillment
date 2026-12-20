@@ -41,7 +41,7 @@ func queryInt(r *http.Request, key string, def, min, max int) int {
 }
 
 func (a *API) listProducts(w http.ResponseWriter, r *http.Request) error {
-	limit := queryInt(r, "limit", 24, 1, 100)
+	limit := queryInt(r, "limit", 24, 1, 60)
 	offset := queryInt(r, "offset", 0, 0, 10000)
 	products, err := a.store.ListProducts(r.Context(), r.URL.Query().Get("category"), limit, offset)
 	if err != nil {
