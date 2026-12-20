@@ -7,10 +7,12 @@ from __future__ import annotations
 
 import json
 import os
+import socket
 import subprocess
 import sys
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from datetime import datetime, timezone
 from pathlib import Path
@@ -80,6 +82,20 @@ def wait_healthy(service: str, timeout: float = 90) -> bool:
             return True
         time.sleep(1)
     return False
+
+
+def host_reachable_url(url: str) -> str:
+    """host.docker.internal only resolves inside containers. When these tools
+    run directly on the host, the same endpoint is reachable via localhost."""
+    parsed = urllib.parse.urlsplit(url)
+    if parsed.hostname != "host.docker.internal":
+        return url
+    try:
+        socket.gethostbyname(parsed.hostname)
+        return url
+    except OSError:
+        netloc = parsed.netloc.replace("host.docker.internal", "localhost")
+        return urllib.parse.urlunsplit(parsed._replace(netloc=netloc))
 
 
 def http_json(method: str, url: str, body: dict | None = None, timeout: float = 5) -> tuple[int, str]:

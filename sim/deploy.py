@@ -23,8 +23,8 @@ import subprocess
 import tempfile
 from pathlib import Path
 
-from common import (DEPLOY_WEBHOOK_URL, RUNS_DIR, SERVICES, compose_cmd, fail, git, http_json, log, now_iso,
-                    resolve_commit, run, wait_healthy)
+from common import (DEPLOY_WEBHOOK_URL, RUNS_DIR, SERVICES, compose_cmd, fail, git, host_reachable_url, http_json,
+                    log, now_iso, resolve_commit, run, wait_healthy)
 
 
 def export_tree(sha: str, dest: Path) -> None:
@@ -61,7 +61,7 @@ def deploy(service: str, ref: str, deployed_by: str, *, notify: bool = True, web
         log("warning: service did not report healthy in time", service=service)
 
     event = {"service": service, "sha": sha, "version": version, "deployed_by": deployed_by}
-    url = webhook_url or DEPLOY_WEBHOOK_URL
+    url = host_reachable_url(webhook_url or DEPLOY_WEBHOOK_URL)
     if notify:
         try:
             status, body = http_json("POST", url, event)
