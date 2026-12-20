@@ -75,7 +75,7 @@ func (w *Worker) ship(ctx context.Context, sh claimedShipment) {
 
 // NotifyOrders tells the order service about dispatched shipments.
 func (w *Worker) NotifyOrders(ctx context.Context) error {
-	ids, err := w.store.Unnotified(ctx, 20)
+	ids, err := w.store.Unnotified(ctx, 50)
 	if err != nil {
 		return err
 	}
