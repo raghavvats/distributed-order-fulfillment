@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"strings"
@@ -43,18 +44,14 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		return httpserver.BadRequest("invalid_address", "shipping address is incomplete")
 	}
 
-	var instructions *string
-	if req.DeliveryInstructions != nil {
-		if trimmed := strings.TrimSpace(*req.DeliveryInstructions); trimmed != "" {
-			instructions = &trimmed
-		}
-	}
+	slip, instructions := packingSlip(req)
 	sh := &Shipment{
 		OrderID:              req.OrderID,
 		CustomerID:           req.CustomerID,
 		ShippingMethod:       req.ShippingMethod,
 		Address:              req.ShippingAddress,
 		DeliveryInstructions: instructions,
+		PackingSlip:          slip,
 		Items:                req.Items,
 	}
 	created, err := a.store.Create(r.Context(), sh)
@@ -71,6 +68,27 @@ func (a *API) create(w http.ResponseWriter, r *http.Request) error {
 		a.log.InfoContext(r.Context(), "shipment created", "order_id", req.OrderID, "items", len(req.Items))
 	}
 	return httpserver.WriteJSON(w, status, stored)
+}
+
+// packingSlip renders the slip printed for the warehouse and returns the
+// normalized delivery notes to store alongside the shipment.
+func packingSlip(req createShipmentRequest) (string, *string) {
+	var b strings.Builder
+	fmt.Fprintf(&b, "Order %s\nShip to: %s\nMethod: %s\n",
+		req.OrderID, req.ShippingAddress.Name, strings.ToUpper(req.ShippingMethod))
+	units := 0
+	for _, it := range req.Items {
+		units += it.Quantity
+		fmt.Fprintf(&b, "  %s x%d\n", it.SKU, it.Quantity)
+	}
+	fmt.Fprintf(&b, "Units: %d\n", units)
+
+	notes := strings.TrimSpace(*req.DeliveryInstructions)
+	if notes == "" {
+		return b.String(), nil
+	}
+	fmt.Fprintf(&b, "Delivery notes: %s\n", notes)
+	return b.String(), &notes
 }
 
 func (a *API) get(w http.ResponseWriter, r *http.Request) error {

@@ -38,6 +38,7 @@ type Shipment struct {
 	TrackingNumber       *string    `json:"tracking_number,omitempty"`
 	Address              Address    `json:"address"`
 	DeliveryInstructions *string    `json:"delivery_instructions,omitempty"`
+	PackingSlip          string     `json:"-"`
 	Attempts             int        `json:"attempts"`
 	LastError            *string    `json:"last_error,omitempty"`
 	Items                []Item     `json:"items"`
@@ -64,10 +65,10 @@ func (s *Store) Create(ctx context.Context, sh *Shipment) (bool, error) {
 	err = db.InTx(ctx, s.pool, func(tx pgx.Tx) error {
 		var id string
 		err := tx.QueryRow(ctx, `
-			INSERT INTO shipments (order_id, customer_id, status, shipping_method, address, delivery_instructions)
-			VALUES ($1, $2, 'PENDING', $3, $4::jsonb, $5)
+			INSERT INTO shipments (order_id, customer_id, status, shipping_method, address, delivery_instructions, packing_slip)
+			VALUES ($1, $2, 'PENDING', $3, $4::jsonb, $5, $6)
 			ON CONFLICT (order_id) DO NOTHING
-			RETURNING id::text`, sh.OrderID, sh.CustomerID, sh.ShippingMethod, string(addr), sh.DeliveryInstructions).Scan(&id)
+			RETURNING id::text`, sh.OrderID, sh.CustomerID, sh.ShippingMethod, string(addr), sh.DeliveryInstructions, sh.PackingSlip).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
