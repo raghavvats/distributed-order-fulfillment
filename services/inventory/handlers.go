@@ -132,6 +132,8 @@ func (a *API) commit(w http.ResponseWriter, r *http.Request) error {
 	case err != nil:
 		return err
 	}
+	a.store.log.InfoContext(r.Context(), "reservation committed",
+		"order_id", r.PathValue("order_id"), "items", len(res.Items), "total_cents", res.TotalCents)
 	return httpserver.WriteJSON(w, http.StatusOK, res)
 }
 
