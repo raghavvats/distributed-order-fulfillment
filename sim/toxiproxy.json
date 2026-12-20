@@ -1,0 +1,20 @@
+[
+  {
+    "name": "payments_db",
+    "listen": "0.0.0.0:15432",
+    "upstream": "postgres:5432",
+    "enabled": true
+  },
+  {
+    "name": "inventory_db",
+    "listen": "0.0.0.0:16432",
+    "upstream": "postgres:5432",
+    "enabled": true
+  },
+  {
+    "name": "payment_provider",
+    "listen": "0.0.0.0:18090",
+    "upstream": "payment-provider:8080",
+    "enabled": true
+  }
+]

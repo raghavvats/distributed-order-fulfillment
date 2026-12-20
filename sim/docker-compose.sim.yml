@@ -1,0 +1,30 @@
+# Optional overlay used only by the incident replay runner. It places
+# Toxiproxy between selected services and their dependencies so network
+# conditions (latency, timeouts, resets) can be applied at runtime.
+#
+#   docker compose -f docker-compose.yml -f sim/docker-compose.sim.yml up -d
+#
+# Without toxics configured, the proxies are transparent.
+services:
+  toxiproxy:
+    image: ghcr.io/shopify/toxiproxy:2.9.0
+    restart: unless-stopped
+    command: ["-host=0.0.0.0", "-config=/config/toxiproxy.json"]
+    volumes:
+      # Relative paths resolve against the project directory (repo root).
+      - ./sim/toxiproxy.json:/config/toxiproxy.json:ro
+    ports:
+      - "${TOXIPROXY_API_PORT:-8474}:8474"
+
+  payments:
+    environment:
+      DATABASE_URL: postgres://payments_svc:payments_pw@toxiproxy:15432/dof?sslmode=disable
+      PAYMENT_PROVIDER_URL: http://toxiproxy:18090
+    depends_on:
+      toxiproxy: { condition: service_started }
+
+  inventory:
+    environment:
+      DATABASE_URL: postgres://inventory_svc:inventory_pw@toxiproxy:16432/dof?sslmode=disable
+    depends_on:
+      toxiproxy: { condition: service_started }
