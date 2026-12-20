@@ -22,6 +22,7 @@ import (
 var (
 	skuPattern           = regexp.MustCompile(`^[A-Z]{3}-\d{4}$`)
 	paymentMethodPattern = regexp.MustCompile(`^tok_[a-z_]{2,32}$`)
+	poBoxPattern         = regexp.MustCompile(`(?i)\bp\.?\s*o\.?\s*box\b`)
 	shippingMethods      = map[string]bool{"standard": true, "express": true, "overnight": true}
 	supportedCountries   = map[string]bool{"US": true, "CA": true, "GB": true, "DE": true, "FR": true, "NL": true, "AU": true}
 )
@@ -99,6 +100,9 @@ func (req *CreateOrderRequest) normalize() error {
 	}
 	if !supportedCountries[addr.Country] {
 		return httpserver.Unprocessable("unsupported_destination", "we do not ship to "+addr.Country)
+	}
+	if req.ShippingMethod == "overnight" && poBoxPattern.MatchString(addr.Line1) {
+		return httpserver.Unprocessable("unsupported_destination", "overnight delivery is not available to PO boxes")
 	}
 	if req.DeliveryInstructions != nil && len(*req.DeliveryInstructions) > 500 {
 		return httpserver.BadRequest("invalid_delivery_instructions", "delivery_instructions is limited to 500 characters")
