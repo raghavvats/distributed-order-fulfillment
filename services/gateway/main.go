@@ -90,11 +90,17 @@ func (g *Gateway) forward(w http.ResponseWriter, r *http.Request, c *httpx.Clien
 	return httpserver.WriteRaw(w, resp.Status, resp.Body)
 }
 
+// catalogCacheControl lets browsers and CDNs reuse catalog responses briefly;
+// stock levels shown on listings are advisory and re-checked at checkout.
+const catalogCacheControl = "public, max-age=30, stale-while-revalidate=30"
+
 func (g *Gateway) listProducts(w http.ResponseWriter, r *http.Request) error {
+	w.Header().Set("Cache-Control", catalogCacheControl)
 	return g.forward(w, r, g.inventory, "/products")
 }
 
 func (g *Gateway) getProduct(w http.ResponseWriter, r *http.Request) error {
+	w.Header().Set("Cache-Control", catalogCacheControl)
 	return g.forward(w, r, g.inventory, "/products/"+r.PathValue("sku"))
 }
 
