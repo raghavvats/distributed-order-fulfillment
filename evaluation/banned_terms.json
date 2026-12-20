@@ -1,0 +1,26 @@
+{
+  "description": "Words that must not appear in commit messages or in comments under services/, libs/ or infra/. Matched case-insensitively as whole words (simple plurals included).",
+  "terms": [
+    "bug",
+    "buggy",
+    "broken",
+    "break",
+    "breaks",
+    "culprit",
+    "distractor",
+    "fault",
+    "faulty",
+    "inject",
+    "injected",
+    "injection",
+    "regression",
+    "chaos",
+    "sabotage",
+    "decoy",
+    "red herring",
+    "root cause",
+    "oops",
+    "hack",
+    "fixme"
+  ]
+}

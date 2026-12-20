@@ -1,0 +1,12 @@
+{
+  "category": "code",
+  "summary": "Fulfillment starts rendering packing slips; shipment creation panics for orders without delivery notes",
+  "requires_overlay": false,
+  "hold_seconds": 360,
+  "restored_by": "maya.patel",
+  "steps": [
+    {"at": 0, "action": "deploy", "service": "inventory", "ref": "fa641b97fa75d126d4e334ba7ff9f16678f5ffca", "deployed_by": "priya.okafor"},
+    {"at": 60, "action": "deploy", "service": "fulfillment", "ref": "8021beb0615cdf22015d027b16f217564acc3d4e", "deployed_by": "maya.patel"},
+    {"at": 75, "action": "deploy", "service": "gateway", "ref": "1d1df5a6737ef9beb0a7b1a83275a1b130a479cf", "deployed_by": "liam.nguyen"}
+  ]
+}

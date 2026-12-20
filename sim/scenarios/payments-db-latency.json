@@ -1,0 +1,13 @@
+{
+  "category": "infrastructure",
+  "summary": "Network latency between payments and Postgres; payment and order latency rises with no related change",
+  "requires_overlay": true,
+  "hold_seconds": 360,
+  "restored_by": "release-bot",
+  "steps": [
+    {"at": 0, "action": "deploy", "service": "orders", "ref": "9d9221f1739e0921a99436e6a6c519fc754aa936", "deployed_by": "sara.lindqvist"},
+    {"at": 70, "action": "toxic", "proxy": "payments_db", "type": "latency", "stream": "downstream", "name": "pg_latency",
+     "attributes": {"latency": 250, "jitter": 100}},
+    {"at": 110, "action": "deploy", "service": "gateway", "ref": "d007afc318d49308cd89e1bba22ef80dcdc01e0d", "deployed_by": "mateo.kim"}
+  ]
+}

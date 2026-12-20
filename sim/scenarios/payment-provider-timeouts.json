@@ -1,0 +1,13 @@
+{
+  "category": "infrastructure",
+  "summary": "The external payment provider slows down; a share of authorizations exceed the client timeout",
+  "requires_overlay": true,
+  "hold_seconds": 360,
+  "restored_by": "release-bot",
+  "steps": [
+    {"at": 0, "action": "deploy", "service": "fulfillment", "ref": "418b2cf5f3321492d167832c8e5d76b1a023b826", "deployed_by": "priya.okafor"},
+    {"at": 50, "action": "deploy", "service": "inventory", "ref": "296aa9e0a7203e27b902a423a06c996526531c9d", "deployed_by": "maya.patel"},
+    {"at": 80, "action": "toxic", "proxy": "payment_provider", "type": "latency", "stream": "downstream", "name": "provider_latency",
+     "attributes": {"latency": 1700, "jitter": 900}}
+  ]
+}
