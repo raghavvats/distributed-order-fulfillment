@@ -43,6 +43,7 @@ type Order struct {
 	Status               domain.Status `json:"status"`
 	Currency             string        `json:"currency"`
 	TotalCents           *int64        `json:"total_cents,omitempty"`
+	ItemCount            int           `json:"item_count"`
 	Items                []Item        `json:"items"`
 	PaymentMethod        string        `json:"-"`
 	ShippingMethod       string        `json:"shipping_method"`
@@ -190,6 +191,7 @@ func (s *Store) loadItems(ctx context.Context, orders []*Order) error {
 			return errtrace.Wrap(err)
 		}
 		byID[orderID].Items = append(byID[orderID].Items, it)
+		byID[orderID].ItemCount += it.Quantity
 	}
 	return errtrace.Wrap(rows.Err())
 }
