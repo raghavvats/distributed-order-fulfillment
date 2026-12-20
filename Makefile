@@ -5,7 +5,7 @@ GO_IMAGE := golang:1.26-alpine
 GO_RUN := docker run --rm -v "$(CURDIR)":/src -v dof-gomod:/go/pkg/mod -w /src -e GOTOOLCHAIN=local $(GO_IMAGE)
 PY := python3
 
-.PHONY: help up down reset build logs ps test vet test-integration invariants \
+.PHONY: help up down reset build logs ps test vet test-integration invariants status \
         sim-up sim-down scenarios scenario deploy restore lint-history
 
 help: ## Show targets
@@ -47,6 +47,9 @@ test-integration: ## Integration tests against the running stack (make up first)
 
 invariants: ## Print business invariant violations (empty tables = healthy)
 	$(COMPOSE) exec -T postgres psql -U postgres -d dof -f - < scripts/check_invariants.sql
+
+status: ## Per-service request rate, 5xx ratio, p95 latency and active alerts
+	$(PY) sim/status.py
 
 # --- optional incident simulation layer -------------------------------------
 

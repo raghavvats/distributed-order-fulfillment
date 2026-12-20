@@ -1,6 +1,6 @@
 {
-  "payments-client-timeouts": "2c60ae68041664c789e45b107582c9b04a100739",
-  "catalog-sales-ranking": "b662b7c3dcab1eddf9feef3435eaee4c3ccf3e44",
+  "payments-client-timeouts": "0c43881dbdc6ebd53ca2cf82da427dcc55e87096",
+  "catalog-sales-ranking": "6d094f983a07ee7b6c1899bf9023e01f40395fec",
   "packing-slip-notes": "8021beb0615cdf22015d027b16f217564acc3d4e",
   "payments-db-latency": null,
   "payment-provider-timeouts": null,

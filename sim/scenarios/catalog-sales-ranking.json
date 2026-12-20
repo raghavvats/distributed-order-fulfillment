@@ -6,7 +6,7 @@
   "restored_by": "sara.lindqvist",
   "steps": [
     {"at": 0, "action": "deploy", "service": "payments", "ref": "691f085ae20a0be18b2eb38c3244f32bec703007", "deployed_by": "mateo.kim"},
-    {"at": 90, "action": "deploy", "service": "inventory", "ref": "b662b7c3dcab1eddf9feef3435eaee4c3ccf3e44", "deployed_by": "sara.lindqvist"},
-    {"at": 130, "action": "deploy", "service": "orders", "ref": "5979391f0390d7a82fb969734593f63f5d1238c8", "deployed_by": "liam.nguyen"}
+    {"at": 90, "action": "deploy", "service": "inventory", "ref": "6d094f983a07ee7b6c1899bf9023e01f40395fec", "deployed_by": "sara.lindqvist"},
+    {"at": 130, "action": "deploy", "service": "orders", "ref": "9f99746ac310aac3b8d10760693aec11666ddc5d", "deployed_by": "liam.nguyen"}
   ]
 }

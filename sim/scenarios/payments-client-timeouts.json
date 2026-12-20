@@ -1,12 +1,12 @@
 {
   "category": "code-config",
-  "summary": "Orders ships much shorter per-attempt downstream timeouts; payment calls start timing out",
+  "summary": "Orders drops in-process retries and ships much shorter downstream timeouts; payment calls start timing out",
   "requires_overlay": false,
   "hold_seconds": 360,
   "restored_by": "liam.nguyen",
   "steps": [
     {"at": 0, "action": "deploy", "service": "gateway", "ref": "902425368f98af0dfe944404e6737a4aa69d314e", "deployed_by": "liam.nguyen"},
-    {"at": 45, "action": "deploy", "service": "orders", "ref": "2c60ae68041664c789e45b107582c9b04a100739", "deployed_by": "priya.okafor"},
-    {"at": 150, "action": "deploy", "service": "fulfillment", "ref": "b2ad0bd6c9e2b06f6275a72841526a04dbdc8161", "deployed_by": "mateo.kim"}
+    {"at": 45, "action": "deploy", "service": "orders", "ref": "0c43881dbdc6ebd53ca2cf82da427dcc55e87096", "deployed_by": "priya.okafor"},
+    {"at": 150, "action": "deploy", "service": "fulfillment", "ref": "cf13e0508e29be36f175023aa59934518caa4504", "deployed_by": "mateo.kim"}
   ]
 }
