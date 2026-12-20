@@ -1,0 +1,68 @@
+// Ships JSON logs from application containers (label dof.logs=true) to Loki.
+// Stream labels: service (compose service name) and level (from the JSON body).
+
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "5s"
+  filter {
+    name   = "label"
+    values = ["dof.logs=true"]
+  }
+}
+
+discovery.relabel "containers" {
+  targets = discovery.docker.containers.targets
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_service"]
+    target_label  = "service"
+  }
+}
+
+loki.source.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  targets          = discovery.relabel.containers.output
+  relabel_rules    = discovery.relabel.containers.rules
+  forward_to       = [loki.process.json.receiver]
+  refresh_interval = "5s"
+}
+
+loki.process "json" {
+  stage.json {
+    expressions = {
+      level   = "level",
+      service = "service",
+    }
+  }
+
+  // Normalise level spellings and default anything unparseable to info.
+  stage.replace {
+    source     = "level"
+    expression = "^(warn|WARN|WARNING)$"
+    replace    = "warning"
+  }
+
+  stage.template {
+    source   = "level"
+    template = "{{ if eq .Value \"\" }}info{{ else }}{{ .Value }}{{ end }}"
+  }
+
+  stage.labels {
+    values = {
+      level   = "",
+      service = "",
+    }
+  }
+
+  stage.label_keep {
+    values = ["service", "level"]
+  }
+
+  forward_to = [loki.write.default.receiver]
+}
+
+loki.write "default" {
+  endpoint {
+    url = "http://loki:3100/loki/api/v1/push"
+  }
+}

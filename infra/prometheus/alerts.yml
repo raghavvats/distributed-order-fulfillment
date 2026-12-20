@@ -1,0 +1,34 @@
+groups:
+  - name: service-slos
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          (
+            sum by (service) (rate(http_requests_total{status=~"5.."}[1m]))
+            /
+            sum by (service) (rate(http_requests_total[1m]))
+          ) > 0.05
+          and
+          sum by (service) (rate(http_requests_total[1m])) > 0.1
+        for: 1m
+        labels:
+          severity: critical
+          metric: error_rate
+        annotations:
+          summary: "High 5xx error rate on {{ $labels.service }}"
+          value: "{{ printf \"%.4f\" $value }}"
+          threshold: "0.05"
+
+      - alert: HighLatencyP95
+        expr: |
+          histogram_quantile(0.95,
+            sum by (service, le) (rate(http_request_duration_seconds_bucket[1m]))
+          ) > 0.5
+        for: 1m
+        labels:
+          severity: warning
+          metric: latency_p95
+        annotations:
+          summary: "High p95 latency on {{ $labels.service }}"
+          value: "{{ printf \"%.3f\" $value }}"
+          threshold: "0.5"

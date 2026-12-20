@@ -1,0 +1,193 @@
+# Core stack: the order fulfillment application, its database, synthetic
+# traffic and the observability pipeline. It runs on its own; the incident
+# simulation layer (sim/docker-compose.sim.yml) is an optional overlay.
+name: dof
+
+x-service-defaults: &service-defaults
+  restart: unless-stopped
+  labels:
+    dof.logs: "true"
+  environment: &service-env
+    OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    LOG_LEVEL: info
+  logging:
+    driver: json-file
+    options:
+      max-size: "20m"
+      max-file: "3"
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: dof
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    command: ["postgres", "-c", "max_connections=200", "-c", "shared_buffers=128MB"]
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init:/docker-entrypoint-initdb.d:ro
+    ports:
+      - "${POSTGRES_PORT:-5433}:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d dof"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  gateway:
+    <<: *service-defaults
+    image: dof/gateway:latest
+    build: { context: ., dockerfile: services/gateway/Dockerfile }
+    environment:
+      <<: *service-env
+      ORDERS_URL: http://orders:8080
+      INVENTORY_URL: http://inventory:8080
+    ports: ["${GATEWAY_PORT:-8080}:8080"]
+    depends_on:
+      orders: { condition: service_healthy }
+      inventory: { condition: service_healthy }
+
+  orders:
+    <<: *service-defaults
+    image: dof/orders:latest
+    build: { context: ., dockerfile: services/orders/Dockerfile }
+    environment:
+      <<: *service-env
+      DATABASE_URL: postgres://orders_svc:orders_pw@postgres:5432/dof?sslmode=disable
+      INVENTORY_URL: http://inventory:8080
+      PAYMENTS_URL: http://payments:8080
+      FULFILLMENT_URL: http://fulfillment:8080
+    ports: ["${ORDERS_PORT:-8081}:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      inventory: { condition: service_healthy }
+      payments: { condition: service_healthy }
+      fulfillment: { condition: service_healthy }
+
+  inventory:
+    <<: *service-defaults
+    image: dof/inventory:latest
+    build: { context: ., dockerfile: services/inventory/Dockerfile }
+    environment:
+      <<: *service-env
+      DATABASE_URL: postgres://inventory_svc:inventory_pw@postgres:5432/dof?sslmode=disable
+    ports: ["${INVENTORY_PORT:-8082}:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  payments:
+    <<: *service-defaults
+    image: dof/payments:latest
+    build: { context: ., dockerfile: services/payments/Dockerfile }
+    environment:
+      <<: *service-env
+      DATABASE_URL: postgres://payments_svc:payments_pw@postgres:5432/dof?sslmode=disable
+      PAYMENT_PROVIDER_URL: http://payment-provider:8080
+    ports: ["${PAYMENTS_PORT:-8083}:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      payment-provider: { condition: service_started }
+
+  fulfillment:
+    <<: *service-defaults
+    image: dof/fulfillment:latest
+    build: { context: ., dockerfile: services/fulfillment/Dockerfile }
+    environment:
+      <<: *service-env
+      DATABASE_URL: postgres://fulfillment_svc:fulfillment_pw@postgres:5432/dof?sslmode=disable
+      PAYMENTS_URL: http://payments:8080
+      ORDERS_URL: http://orders:8080
+    ports: ["${FULFILLMENT_PORT:-8084}:8080"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  # Simulated external card processor (third-party dependency).
+  payment-provider:
+    <<: *service-defaults
+    image: dof/payment-provider:latest
+    build: { context: ., dockerfile: infra/payment-provider-stub/Dockerfile }
+    ports: ["${PROVIDER_PORT:-8090}:8080"]
+
+  traffic:
+    image: dof/traffic:latest
+    build: { context: ./traffic }
+    restart: unless-stopped
+    labels:
+      dof.logs: "true"
+    environment:
+      GATEWAY_URL: http://gateway:8080
+      TRAFFIC_RPS: ${TRAFFIC_RPS:-10}
+      TRAFFIC_USERS: ${TRAFFIC_USERS:-50}
+    depends_on:
+      gateway: { condition: service_healthy }
+
+  # --- observability -------------------------------------------------------
+
+  prometheus:
+    image: prom/prometheus:v3.0.1
+    restart: unless-stopped
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.retention.time=7d
+      - --web.enable-lifecycle
+    volumes:
+      - ./infra/prometheus:/etc/prometheus:ro
+      - promdata:/prometheus
+    ports: ["${PROMETHEUS_PORT:-9090}:9090"]
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    restart: unless-stopped
+    entrypoint: ["/bin/sh", "/etc/alertmanager/entrypoint.sh"]
+    environment:
+      ALERT_WEBHOOK_URL: ${ALERT_WEBHOOK_URL:-http://host.docker.internal:8000/api/alerts/alertmanager}
+    volumes:
+      - ./infra/alertmanager:/etc/alertmanager:ro
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    ports: ["${ALERTMANAGER_PORT:-9093}:9093"]
+
+  loki:
+    image: grafana/loki:3.3.2
+    restart: unless-stopped
+    command: ["-config.file=/etc/loki/loki.yml"]
+    volumes:
+      - ./infra/loki/loki.yml:/etc/loki/loki.yml:ro
+      - lokidata:/loki
+    ports: ["${LOKI_PORT:-3100}:3100"]
+
+  alloy:
+    image: grafana/alloy:v1.5.1
+    restart: unless-stopped
+    command: ["run", "--server.http.listen-addr=0.0.0.0:12345", "/etc/alloy/config.alloy"]
+    volumes:
+      - ./infra/alloy/config.alloy:/etc/alloy/config.alloy:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    depends_on: [loki]
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.64.0
+    restart: unless-stopped
+    environment:
+      COLLECTOR_OTLP_ENABLED: "true"
+    ports:
+      - "${JAEGER_UI_PORT:-16686}:16686"
+      - "${OTLP_HTTP_PORT:-4318}:4318"
+
+  grafana:
+    image: grafana/grafana:11.4.0
+    restart: unless-stopped
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Admin
+    volumes:
+      - ./infra/grafana/provisioning:/etc/grafana/provisioning:ro
+    ports: ["${GRAFANA_PORT:-3000}:3000"]
+    depends_on: [prometheus, loki, jaeger]
+
+volumes:
+  pgdata:
+  promdata:
+  lokidata:

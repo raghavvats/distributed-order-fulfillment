@@ -1,0 +1,16 @@
+global:
+  resolve_timeout: 2m
+
+route:
+  receiver: incident-webhook
+  group_by: ["alertname", "service"]
+  group_wait: 10s
+  group_interval: 30s
+  repeat_interval: 1h
+
+receivers:
+  - name: incident-webhook
+    webhook_configs:
+      - url: "__ALERT_WEBHOOK_URL__"
+        send_resolved: true
+        max_alerts: 0
