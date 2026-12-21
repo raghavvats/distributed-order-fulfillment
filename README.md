@@ -154,9 +154,13 @@ POSTs to `DEPLOY_WEBHOOK_URL` (default
 
 Every deploy is also appended to `sim/runs/deployments.jsonl`. When run on the
 host and `host.docker.internal` does not resolve, the tooling falls back to
-`localhost` for the same URL. `python3 sim/webhook_sink.py --port 8000` is a
-tiny receiver that prints alert and deploy webhooks if you have nothing
-listening.
+`localhost` for the same URL. `python3 sim/webhook_sink.py` is a tiny receiver
+that prints alert and deploy webhooks; use it only when the incident response
+platform is not running. It must never share port 8000 with the platform: on
+macOS it can bind alongside Docker's listener and silently answer 200 to
+webhooks meant for the platform. If the platform is up, run the sink on another
+port (e.g. `--port 8001`). `make preflight` (also run automatically by
+`sim/run.py`) fails if a non-Docker process is listening on port 8000.
 
 ## Incident simulation (optional)
 
@@ -178,6 +182,25 @@ compete for its CPU quota), `cpu_restore`, and `clear_toxics`. After the
 timeline the runner holds the incident (`hold_seconds`, default 360s, enough
 for alerts with `for: 1m` to fire), then restores the baseline. Each run is
 recorded under `sim/runs/`.
+
+After a restore (including `make restore`) the runner waits until the stack is
+back at baseline before it exits: every service's p95 under 0.05s (inventory,
+fulfillment) or 0.3s (others) and no alert pending or firing, sustained for
+2 minutes (gives up after 15 minutes; `--no-settle` / `--settle-timeout`
+change this). The run record gets a `settle` entry with `baseline_at`.
+
+The wait exists because of the host, not the scenarios. On Docker Desktop the
+whole stack shares one VM, and by default the VM gets as many vCPUs as the Mac
+has cores. When other host processes are busy, the VM's vCPUs are scheduled
+late and every container stalls together for tens of seconds at a time: p95
+rises in inventory, fulfillment, payments, orders and gateway at the same
+moment, Go scheduler latency and CPU per request rise in every container
+(Prometheus included) while request rates stay flat, and payment-provider,
+whose latency is a fixed delay, barely moves. These stalls also occur with no
+scenario running, so a restore cannot avoid them, but one that lands just
+after a run looks like an aftershock of it and can open an incident that no
+scenario caused. If they are frequent, close other heavy host workloads or
+give the Docker VM fewer CPUs than the host has cores.
 
 | Scenario | Kind | What happens |
 |---|---|---|

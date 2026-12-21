@@ -6,7 +6,7 @@ GO_RUN := docker run --rm -v "$(CURDIR)":/src -v dof-gomod:/go/pkg/mod -w /src -
 PY := python3
 
 .PHONY: help up down reset build logs ps test vet test-integration invariants status \
-        sim-up sim-down scenarios scenario deploy restore lint-history
+        sim-up sim-down scenarios preflight scenario deploy restore lint-history
 
 help: ## Show targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  %-18s %s\n", $$1, $$2}'
@@ -61,6 +61,9 @@ sim-down: ## Return to the plain stack (removes Toxiproxy)
 
 scenarios: ## List incident scenarios
 	$(PY) sim/run.py --list
+
+preflight: ## Check for stray port-8000 listeners, leftover processes and active alerts before a scenario
+	$(PY) sim/preflight.py
 
 scenario: ## Replay an incident scenario: make scenario NAME=<scenario>
 	$(PY) sim/run.py $(NAME)
