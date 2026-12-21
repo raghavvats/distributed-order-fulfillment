@@ -89,8 +89,11 @@ by `make invariants` and the integration tests):
   `http_client_requests_total{service,peer,outcome}`.
 - **Alerts** (`infra/prometheus/alerts.yml`): `HighErrorRate` (5xx ratio
   > 0.05 for 1m, `severity=critical`, `metric=error_rate`) and
-  `HighLatencyP95` (p95 > 0.5s for 1m, `severity=warning`,
-  `metric=latency_p95`). Labels: `service`, `severity`, `metric`;
+  `HighLatencyP95` (p95 above a per-service threshold for 1m,
+  `severity=warning`, `metric=latency_p95`): 0.15s for `inventory` and
+  `fulfillment`, whose baseline p95 is ~0.005s, and 0.5s for every other
+  service (baseline ~0.18s). The `threshold` annotation carries the value
+  that applies to the alerting service. Labels: `service`, `severity`, `metric`;
   annotations: `summary`, `value`, `threshold`.
 - **Alertmanager** posts to `ALERT_WEBHOOK_URL` (default
   `http://host.docker.internal:8000/api/alerts/alertmanager`) with

@@ -19,11 +19,23 @@ groups:
           value: "{{ printf \"%.4f\" $value }}"
           threshold: "0.05"
 
+      # Per-service thresholds: inventory and fulfillment have a baseline p95 of
+      # ~0.005s, the services on the payment path ~0.18s. The two service
+      # matchers must stay complementary, and the `threshold` annotation must
+      # list the same services as the first branch.
       - alert: HighLatencyP95
         expr: |
-          histogram_quantile(0.95,
-            sum by (service, le) (rate(http_request_duration_seconds_bucket[1m]))
-          ) > 0.5
+          (
+            histogram_quantile(0.95,
+              sum by (service, le) (rate(http_request_duration_seconds_bucket{service=~"inventory|fulfillment"}[1m]))
+            ) > 0.15
+          )
+          or
+          (
+            histogram_quantile(0.95,
+              sum by (service, le) (rate(http_request_duration_seconds_bucket{service!~"inventory|fulfillment"}[1m]))
+            ) > 0.5
+          )
         for: 1m
         labels:
           severity: warning
@@ -31,4 +43,4 @@ groups:
         annotations:
           summary: "High p95 latency on {{ $labels.service }}"
           value: "{{ printf \"%.3f\" $value }}"
-          threshold: "0.5"
+          threshold: '{{ if match "^(inventory|fulfillment)$" $labels.service }}0.15{{ else }}0.5{{ end }}'
